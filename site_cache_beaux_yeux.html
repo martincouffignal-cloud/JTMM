@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Petit jeu de piste</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: rgba(255,255,255,0.08);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56,189,248,0.18), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(245,158,11,0.16), transparent 25%),
+        linear-gradient(135deg, #020617, #0f172a 45%, #111827);
+      overflow-x: hidden;
+    }
+
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.55;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.9), transparent),
+        radial-gradient(1.5px 1.5px at 120px 80px, rgba(255,255,255,.7), transparent),
+        radial-gradient(2px 2px at 220px 140px, rgba(255,255,255,.8), transparent),
+        radial-gradient(1.5px 1.5px at 320px 40px, rgba(255,255,255,.65), transparent);
+      background-size: 360px 180px;
+      animation: floatStars 18s linear infinite;
+    }
+
+    @keyframes floatStars {
+      from { transform: translateY(0); }
+      to { transform: translateY(-120px); }
+    }
+
+    .wrap {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 40px 0 80px;
+    }
+
+    .hero {
+      text-align: center;
+      padding: 48px 24px 24px;
+    }
+
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2.1rem, 4vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      max-width: 700px;
+      margin: 0 auto;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.6;
+    }
+
+    .progress {
+      margin: 28px auto 0;
+      width: min(440px, 100%);
+      height: 12px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.35s ease;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-top: 36px;
+    }
+
+    .card {
+      position: relative;
+      padding: 22px;
+      border-radius: 24px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      min-height: 180px;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255,255,255,0.2);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    button, .fake-btn {
+      margin-top: 18px;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font: inherit;
+      cursor: pointer;
+      background: rgba(255,255,255,0.12);
+      color: var(--text);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    button:hover, .fake-btn:hover {
+      transform: scale(1.03);
+      background: rgba(255,255,255,0.18);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mini-game {
+      margin-top: 36px;
+      padding: 24px;
+      border-radius: 28px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .mini-game h3 {
+      margin-top: 0;
+      font-size: 1.4rem;
+    }
+
+    .choices {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      max-width: 420px;
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08);
+      color: white;
+      font: inherit;
+      outline: none;
+    }
+
+    input[type="text"]::placeholder {
+      color: #94a3b8;
+    }
+
+    .message-box {
+      margin-top: 38px;
+      padding: 34px 24px;
+      border-radius: 32px;
+      text-align: center;
+      background: linear-gradient(145deg, rgba(245,158,11,0.18), rgba(56,189,248,0.14));
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 16px 50px rgba(0,0,0,0.28);
+      animation: popIn 0.6s ease;
+    }
+
+    .message-box h2 {
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      margin: 0 0 10px;
+    }
+
+    .message-box p {
+      margin: 0;
+      color: #e2e8f0;
+      font-size: 1.05rem;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .tiny-note {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: #94a3b8;
+    }
+
+    .success {
+      color: #fde68a;
+      margin-top: 12px;
+      font-weight: 600;
+    }
+
+    .shake {
+      animation: shake 0.35s linear;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stars"></div>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Une petite chasse au trésor</h1>
+      <p>
+        Rien de très compliqué. Enfin… pas au début. Il faut juste fouiller un peu,
+        cliquer là où ça semble inutile, et ne pas faire confiance aux faux indices.
+      </p>
+      <div class="progress" aria-label="Progression du jeu">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="tiny-note" id="progressText">Progression : 0 / 3 indices trouvés</div>
+    </section>
+
+    <section class="grid" id="cards">
+      <article class="card">
+        <h2>Boîte n°1</h2>
+        <p>On pourrait croire qu'il y a quelque chose ici. Ce serait logique. Donc non.</p>
+        <button id="fakeOne">Cliquer pour rien</button>
+        <div class="tiny-note" id="fakeOneText"></div>
+      </article>
+
+      <article class="card">
+        <h2>Boîte n°2</h2>
+        <p>Le bouton ci-dessous est très fier de lui. À juste titre, il ne sert presque pas.</p>
+        <button id="hintOne">Tester ce bouton suspect</button>
+        <div class="success hidden" id="hintOneOk">Indice 1 trouvé : regarde ce qui n'a pas l'air cliquable.</div>
+      </article>
+
+      <article class="card">
+        <h2>Boîte n°3</h2>
+        <p>
+          Cette phrase semble parfaitement banale. Pourtant,
+          <span id="secretWord" style="text-decoration: underline dotted; cursor: pointer;">un mot</span>
+          cache quelque chose.
+        </p>
+        <div class="success hidden" id="hintTwoOk">Indice 2 trouvé : il reste une énigme à résoudre plus bas.</div>
+      </article>
+    </section>
+
+    <section class="mini-game">
+      <h3>Dernière étape</h3>
+      <p>
+        Entre le mot qui complète cette phrase :<br />
+        <strong>"Les étoiles brillent dans la ____"</strong>
+      </p>
+      <input id="answerInput" type="text" placeholder="Ta réponse ici" />
+      <div class="choices">
+        <button id="checkAnswer">Valider</button>
+        <button id="randomClue">J'ai besoin d'un indice</button>
+      </div>
+      <div class="tiny-note" id="answerFeedback"></div>
+    </section>
+
+    <section class="message-box hidden" id="finalMessage">
+      <h2>t'as de beaux yeux tu sais ?</h2>
+      <p>Voilà. Il fallait quand même mériter un peu la phrase.</p>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      hint1: false,
+      hint2: false,
+      hint3: false,
+    };
+
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const finalMessage = document.getElementById('finalMessage');
+    const answerFeedback = document.getElementById('answerFeedback');
+    const answerInput = document.getElementById('answerInput');
+
+    function updateProgress() {
+      const count = Object.values(state).filter(Boolean).length;
+      progressBar.style.width = `${(count / 3) * 100}%`;
+      progressText.textContent = `Progression : ${count} / 3 indices trouvés`;
+
+      if (count === 3) {
+        finalMessage.classList.remove('hidden');
+        finalMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    document.getElementById('fakeOne').addEventListener('click', () => {
+      document.getElementById('fakeOneText').textContent = "Tu vois ? C'était parfaitement inutile. Mais admirablement cliquable.";
+    });
+
+    document.getElementById('hintOne').addEventListener('click', () => {
+      if (!state.hint1) {
+        state.hint1 = true;
+        document.getElementById('hintOneOk').classList.remove('hidden');
+        updateProgress();
+      }
+    });
+
+    document.getElementById('secretWord').addEventListener('click', () => {
+      if (!state.hint2) {
+        state.hint2 = true;
+        document.getElementById('hintTwoOk').classList.remove('hidden');
+        updateProgress();
+      }
+    });
+
+    document.getElementById('checkAnswer').addEventListener('click', () => {
+      const value = answerInput.value.trim().toLowerCase();
+      if (value === 'nuit') {
+        state.hint3 = true;
+        answerFeedback.textContent = 'Indice 3 trouvé : tu peux descendre.';
+        answerFeedback.className = 'success';
+        updateProgress();
+      } else {
+        answerFeedback.textContent = 'Non. C’est un mot très classique, très poétique, et souvent au-dessus de nos têtes.';
+        answerFeedback.className = 'tiny-note';
+        answerInput.classList.remove('shake');
+        void answerInput.offsetWidth;
+        answerInput.classList.add('shake');
+      }
+    });
+
+    document.getElementById('randomClue').addEventListener('click', () => {
+      answerFeedback.textContent = 'Indice : ce n’est ni plafond, ni cosmos, ni Wi-Fi.';
+      answerFeedback.className = 'tiny-note';
+    });
+
+    answerInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById('checkAnswer').click();
+      }
+    });
+  </script>
+</body>
+</html>
